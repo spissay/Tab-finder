@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tab Finder settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Connect this browser</h1>
+      <p>Paste the Tab Finder address and the finder code from the website. This browser will send tab titles and addresses to that finder.</p>
+      <label>
+        Finder address
+        <input id="serverUrl" type="url" placeholder="https://your-tab-finder-address" />
+      </label>
+      <label>
+        Finder code
+        <input id="roomCode" type="text" autocomplete="off" />
+      </label>
+      <button id="save" type="button">Save and sync</button>
+      <p id="status"></p>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

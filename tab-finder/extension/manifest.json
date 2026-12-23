@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Tab Finder",
+  "version": "1.0.0",
+  "description": "Search the open tabs in this browser and optionally add them to a free Tab Finder link.",
+  "permissions": ["tabs", "storage", "alarms", "sessions"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Tab Finder",
+    "default_popup": "popup.html"
+  },
+  "options_page": "options.html"
+}
