@@ -23,8 +23,9 @@ export default function PrivacyPage() {
           same list. Finders that go unused for 14 days are deleted. There is no sign-in and no paid plan.
         </p>
         <p>
-          Treat the finder link like a password. Tab titles and addresses can reveal work, health, or personal
-          pages. Do not post the link in a public channel.
+          The view-only link shows your tabs but cannot change them. The connect key lets a browser add tabs, so keep
+          it to yourself. Tab titles and addresses can reveal work, health, or personal pages. Do not post either one
+          in a public channel.
         </p>
         <p>
           Favicons are not fetched from the sites you have open. Each tab is marked with a letter from its address,

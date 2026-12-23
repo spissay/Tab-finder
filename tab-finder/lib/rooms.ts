@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { sql } from "./db";
 import type { BrowserSnapshot, TrackedTab } from "./types";
 import { isSafeHttpUrl } from "./tabs";
@@ -18,18 +18,32 @@ export function isBrowserKey(value: string): boolean {
   return BROWSER_KEY.test(value);
 }
 
-export function newRoomId(): string {
+function randomToken(): string {
   return randomBytes(18).toString("base64url");
 }
 
-export async function createRoom(): Promise<string> {
-  await expireOldRooms();
-  const id = newRoomId();
-  await sql("insert into tab_rooms (id) values ($1)", [id]);
-  return id;
+function hashKey(key: string): string {
+  return createHash("sha256").update(key).digest("hex");
 }
 
-export async function roomExists(id: string): Promise<boolean> {
+// The code only reads a finder. Writing needs the connect key, which is never part of a shared link.
+export async function createRoom(): Promise<{ code: string; connectKey: string }> {
+  await expireOldRooms();
+  const code = randomToken();
+  const connectKey = randomToken();
+  await sql("insert into tab_rooms (id, connect_key_hash) values ($1, $2)", [code, hashKey(connectKey)]);
+  return { code, connectKey };
+}
+
+export async function roomForConnectKey(connectKey: string): Promise<string | null> {
+  if (!ROOM_ID.test(connectKey)) return null;
+  const rows = await sql<{ id: string }>("select id from tab_rooms where connect_key_hash = $1", [
+    hashKey(connectKey),
+  ]);
+  return rows[0]?.id ?? null;
+}
+
+async function roomExists(id: string): Promise<boolean> {
   const rows = await sql<{ id: string }>("select id from tab_rooms where id = $1", [id]);
   return rows.length > 0;
 }

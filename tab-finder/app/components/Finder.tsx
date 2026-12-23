@@ -19,7 +19,18 @@ import { sampleForgottenCount, sampleTabs } from "@/lib/sample";
 type Filter = "all" | "duplicates" | "forgotten" | "pinned" | "audible";
 type Mode = "sample" | "live";
 
-const ROOM_KEY = "tab-finder-room";
+const STORAGE_KEY = "tab-finder-owner";
+
+type Owner = { code: string; connectKey: string };
+
+function savedOwner(): Owner | null {
+  try {
+    const value = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null") as Partial<Owner> | null;
+    return value?.code && value.connectKey ? { code: value.code, connectKey: value.connectKey } : null;
+  } catch {
+    return null;
+  }
+}
 
 function flatten(browsers: BrowserSnapshot[]): FinderTab[] {
   return withWindowLabels(
@@ -36,6 +47,7 @@ function flatten(browsers: BrowserSnapshot[]): FinderTab[] {
 export function Finder({ lockedCode }: { lockedCode?: string }) {
   const [mode, setMode] = useState<Mode>(lockedCode ? "live" : "sample");
   const [room, setRoom] = useState(lockedCode ?? "");
+  const [connectKey, setConnectKey] = useState("");
   const [browsers, setBrowsers] = useState<BrowserSnapshot[]>([]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -75,8 +87,11 @@ export function Finder({ lockedCode }: { lockedCode?: string }) {
     setNow(Date.now());
     setOrigin(window.location.origin);
     if (lockedCode) return;
-    const saved = window.localStorage.getItem(ROOM_KEY);
-    if (saved) setRoom(saved);
+    const owner = savedOwner();
+    if (owner) {
+      setRoom(owner.code);
+      setConnectKey(owner.connectKey);
+    }
   }, [lockedCode]);
 
   useEffect(() => {
@@ -88,6 +103,14 @@ export function Finder({ lockedCode }: { lockedCode?: string }) {
         const response = await fetch(`/api/rooms/${room}`, { cache: "no-store" });
         const data = (await response.json()) as { browsers?: BrowserSnapshot[]; error?: string };
         if (cancelled) return;
+        if (response.status === 404 && !lockedCode) {
+          window.localStorage.removeItem(STORAGE_KEY);
+          setRoom("");
+          setConnectKey("");
+          setMode("sample");
+          setStatus("Your finder expired. Choose Track my real tabs to start a new one.");
+          return;
+        }
         if (!response.ok) {
           setStatus(data.error ?? "Could not load tabs.");
           return;
@@ -110,7 +133,7 @@ export function Finder({ lockedCode }: { lockedCode?: string }) {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [mode, room]);
+  }, [mode, room, lockedCode]);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -145,17 +168,16 @@ export function Finder({ lockedCode }: { lockedCode?: string }) {
     setBusy(true);
     setStatus("");
     try {
-      let code = room;
-      if (!code) {
+      if (!room) {
         const response = await fetch("/api/rooms", { method: "POST" });
-        const data = (await response.json()) as { code?: string; error?: string };
-        if (!response.ok || !data.code) {
+        const data = (await response.json()) as Partial<Owner> & { error?: string };
+        if (!response.ok || !data.code || !data.connectKey) {
           setStatus(data.error ?? "Could not start a finder.");
           return;
         }
-        code = data.code;
-        window.localStorage.setItem(ROOM_KEY, code);
-        setRoom(code);
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ code: data.code, connectKey: data.connectKey }));
+        setRoom(data.code);
+        setConnectKey(data.connectKey);
       }
       setMode("live");
       setBrowsers([]);
@@ -185,7 +207,12 @@ export function Finder({ lockedCode }: { lockedCode?: string }) {
     if (!room) return;
     const url = `${window.location.origin}/r/${room}`;
     await navigator.clipboard.writeText(url);
-    setStatus("Finder link copied. Anyone with the link can see these tab titles and addresses.");
+    setStatus("View-only link copied. People with it can see these tab titles and addresses, but cannot change them.");
+  }
+
+  async function copyConnectKey() {
+    await navigator.clipboard.writeText(connectKey);
+    setStatus("Connect key copied. Paste it only into your own browsers.");
   }
 
   const forgottenCount =
@@ -232,7 +259,12 @@ export function Finder({ lockedCode }: { lockedCode?: string }) {
           </Link>
           {mode === "live" && room ? (
             <button type="button" className="secondary" onClick={copyLink}>
-              Copy finder link
+              Copy view-only link
+            </button>
+          ) : null}
+          {mode === "live" && !lockedCode && connectKey ? (
+            <button type="button" className="secondary" onClick={copyConnectKey}>
+              Copy connect key
             </button>
           ) : null}
         </div>
@@ -317,10 +349,14 @@ export function Finder({ lockedCode }: { lockedCode?: string }) {
 
       {mode === "live" && room ? (
         <p className="room-line">
-          Finder address <code>{origin}</code>
-          {" · "}
-          code <code>{room}</code>
-          {lockedCode ? " · shared view" : " · paste both into the extension settings"}
+          {lockedCode ? (
+            "View-only: you can search these tabs, but not change the list."
+          ) : (
+            <>
+              Finder address <code>{origin}</code> · private connect key <code>{connectKey}</code> · paste both into
+              the extension on your own browsers, and do not share the key.
+            </>
+          )}
         </p>
       ) : null}
 

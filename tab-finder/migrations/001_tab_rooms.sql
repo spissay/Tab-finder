@@ -1,5 +1,6 @@
 create table if not exists tab_rooms (
   id text primary key,
+  connect_key_hash text not null unique,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

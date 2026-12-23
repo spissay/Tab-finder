@@ -8,6 +8,5 @@ export async function POST(request: Request) {
   if (!allow(`create:${clientKey(request)}`, 20, 60 * 60 * 1000)) {
     return NextResponse.json({ error: "Too many new finders from this network. Try again later." }, { status: 429 });
   }
-  const code = await createRoom();
-  return NextResponse.json({ code });
+  return NextResponse.json(await createRoom());
 }

@@ -8,14 +8,14 @@
   <body>
     <main>
       <h1>Connect this browser</h1>
-      <p>Paste the Tab Finder address and the finder code from the website. This browser will send tab titles and addresses to that finder.</p>
+      <p>Paste the Tab Finder address and your private connect key from the website. This browser will send tab titles and addresses to that finder.</p>
       <label>
         Finder address
         <input id="serverUrl" type="url" placeholder="https://your-tab-finder-address" />
       </label>
       <label>
-        Finder code
-        <input id="roomCode" type="text" autocomplete="off" />
+        Connect key (private)
+        <input id="connectKey" type="text" autocomplete="off" spellcheck="false" />
       </label>
       <button id="save" type="button">Save and sync</button>
       <p id="status"></p>
